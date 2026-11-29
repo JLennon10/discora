@@ -60,6 +60,7 @@ export function AlbumComments({ slug }) {
   const [attempt, setAttempt] = useState(0)
   const [draft, setDraft] = useState('')
   const [editing, setEditing] = useState(null)
+  const [deletingId, setDeletingId] = useState(null)
   const [pending, setPending] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
@@ -92,6 +93,7 @@ export function AlbumComments({ slug }) {
         setNotice('Komentar diperbarui.')
       } else {
         setComments(current => current.filter(comment => comment.id !== id))
+        setDeletingId(null)
         setNotice('Komentar dihapus.')
       }
     } catch (error) {
@@ -132,12 +134,26 @@ export function AlbumComments({ slug }) {
                 <p className="comment-body">{comment.body}</p>
                 {comment.can_edit && <div className="comment-actions">
                   <button type="button" className="button subtle" disabled={pending}
-                    onClick={() => setEditing({ id: comment.id, body: comment.body })}>
+                    onClick={() => {
+                      setDeletingId(null)
+                      setEditing({ id: comment.id, body: comment.body })
+                    }}>
                     <Pencil size={14} aria-hidden="true" /> Edit
                   </button>
-                  <button type="button" className="button subtle" disabled={pending} onClick={() => {
-                    if (window.confirm('Hapus komentar ini?')) mutate('DELETE', comment.id)
-                  }}><Trash2 size={14} aria-hidden="true" /> Hapus</button>
+                  <button type="button" className="button subtle" disabled={pending}
+                    aria-expanded={deletingId === comment.id}
+                    onClick={() => setDeletingId(current => current === comment.id ? null : comment.id)}>
+                    <Trash2 size={14} aria-hidden="true" /> Hapus
+                  </button>
+                </div>}
+                {deletingId === comment.id && <div className="comment-delete-confirmation">
+                  <p>Hapus komentar ini?</p>
+                  <div className="comment-actions">
+                    <button type="button" className="button" disabled={pending}
+                      onClick={() => mutate('DELETE', comment.id)}>Hapus komentar</button>
+                    <button type="button" className="button subtle" disabled={pending}
+                      onClick={() => setDeletingId(null)}>Batal</button>
+                  </div>
                 </div>}
               </>}
           </li>)}

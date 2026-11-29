@@ -518,6 +518,15 @@ main { max-width: var(--app-width); margin: 0 auto; padding-top: 18px; }
 }
 .comment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .comment-actions button:disabled { cursor: default; opacity: .55; }
+.comment-delete-confirmation {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+}
 .comment-list { width: 100%; padding: 0; margin: 0; list-style: none; }
 .comment-list li { display: grid; gap: 8px; padding-block: 14px; border-top: 1px solid var(--line); }
 .comment-list li:last-child { padding-bottom: 0; }
