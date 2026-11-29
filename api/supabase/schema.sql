@@ -75,4 +75,73 @@ create policy catalog_read on public.artists for select to anon, authenticated u
 create policy catalog_read on public.albums for select to anon, authenticated using (true);
 create policy catalog_read on public.tracks for select to anon, authenticated using (true);
 
+create table if not exists public.album_comments (
+  id uuid primary key default gen_random_uuid(),
+  album_slug text not null references public.albums(slug) on delete cascade,
+  body text not null check (char_length(body) between 1 and 1000 and body ~ '[^[:space:]]'),
+  owner_hash text not null check (owner_hash ~ '^[0-9a-f]{64}$'),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz
+);
+
+create index if not exists album_comments_album_created_idx
+  on public.album_comments(album_slug, created_at desc, id desc);
+
+alter table public.album_comments enable row level security;
+revoke all privileges on public.album_comments from public, anon, authenticated;
+
+create or replace function public.list_album_comments(target_album text, viewer text)
+returns table (id uuid, album_slug text, body text, created_at timestamptz, updated_at timestamptz, can_edit boolean)
+language sql stable security definer set search_path = ''
+as $$
+  select c.id, c.album_slug, c.body, c.created_at, c.updated_at,
+    coalesce(c.owner_hash = viewer, false)
+  from public.album_comments c
+  where c.album_slug = target_album
+  order by c.created_at desc, c.id desc;
+$$;
+
+create or replace function public.write_album_comment(
+  action text, target_album text, comment_id uuid, comment_body text, viewer text
+)
+returns jsonb
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  saved public.album_comments;
+begin
+  if viewer is null or viewer !~ '^[0-9a-f]{64}$' then
+    raise exception 'Invalid comment owner' using errcode = '22023';
+  end if;
+
+  case action
+    when 'create' then
+      insert into public.album_comments (album_slug, body, owner_hash)
+      values (target_album, comment_body, viewer)
+      returning * into saved;
+    when 'update' then
+      update public.album_comments
+      set body = comment_body, updated_at = now()
+      where id = comment_id and album_slug = target_album and owner_hash = viewer
+      returning * into saved;
+    when 'delete' then
+      delete from public.album_comments
+      where id = comment_id and album_slug = target_album and owner_hash = viewer
+      returning * into saved;
+    else
+      raise exception 'Invalid comment action' using errcode = '22023';
+  end case;
+
+  if not found then
+    return null;
+  end if;
+  return (to_jsonb(saved) - 'owner_hash') || jsonb_build_object('can_edit', true);
+end;
+$$;
+
+revoke all on function public.list_album_comments(text, text) from public;
+revoke all on function public.write_album_comment(text, text, uuid, text, text) from public;
+grant execute on function public.list_album_comments(text, text) to anon, authenticated;
+grant execute on function public.write_album_comment(text, text, uuid, text, text) to anon, authenticated;
+
 commit;

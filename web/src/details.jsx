@@ -6,6 +6,7 @@ import {
 } from 'lucide-react'
 import { AlbumArtwork, ArtistPortrait, Resource, Tracklist } from './components.jsx'
 import { useCollection } from './collection.jsx'
+import { AlbumComments } from './album-comments.jsx'
 import { albumGalleries, artistGalleries, trackGalleries } from './archive-photos.js'
 import { PhotoGallery, Story } from './trivia.jsx'
 import { albumStories, trackStories } from './trivia-data.js'
@@ -112,10 +113,11 @@ function AlbumProfile({ album }) {
           {saved ? 'Tersimpan di Koleksi' : 'Simpan ke Koleksi'}
         </button>
         {storageError && <p role="alert">Koleksinya belum bisa diperbarui. Cek penyimpanan browser, lalu coba lagi.</p>}
-        {(stories.length > 0 || gallery) && <div className="album-jumps">
+        <div className="album-jumps">
           {stories.length > 0 && <Link className="story-jump" to="#cerita-album">Cerita di Balik Album <ArrowDown size={15} aria-hidden="true" /></Link>}
           {gallery && <Link className="story-jump" to="#galeri-album">Galeri Arsip <ArrowDown size={15} aria-hidden="true" /></Link>}
-        </div>}
+          <Link className="story-jump" to="#komentar-album">Komentar <ArrowDown size={15} aria-hidden="true" /></Link>
+        </div>
       </div>
     </div>
     {album.tracks.length ? <Tracklist album={album} /> : <div className="panel solo-tracks">
@@ -128,6 +130,7 @@ function AlbumProfile({ album }) {
     </aside>}
     <Story stories={stories} album />
     {gallery && <PhotoGallery key={album.slug} gallery={gallery} id="galeri-album" />}
+    <AlbumComments key={album.slug} slug={album.slug} />
   </article>
 }
 

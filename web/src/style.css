@@ -501,6 +501,31 @@ main { max-width: var(--app-width); margin: 0 auto; padding-top: 18px; }
 .solo-tracks p { margin-top: 5px; }
 .solo-tracks a { width: fit-content; min-height: 44px; font-size: 12px; font-weight: 650; color: var(--dark-accent); }
 
+.album-comments { margin-top: 32px; }
+.comments-panel { display: grid; justify-items: start; gap: 14px; margin-top: 12px; }
+.comment-form { display: grid; gap: 8px; width: 100%; }
+.comment-form label { color: var(--dark-accent); font-size: 13px; font-weight: 650; }
+.comment-form textarea {
+  width: 100%;
+  min-height: 88px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+  resize: vertical;
+}
+.comment-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.comment-actions button:disabled { cursor: default; opacity: .55; }
+.comment-list { width: 100%; padding: 0; margin: 0; list-style: none; }
+.comment-list li { display: grid; gap: 8px; padding-block: 14px; border-top: 1px solid var(--line); }
+.comment-list li:last-child { padding-bottom: 0; }
+.comment-meta { display: flex; flex-wrap: wrap; gap: 4px; color: var(--subtle); font-size: 12px; }
+.comment-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.comment-error, .comment-status { color: var(--dark-accent); font-size: 13px; }
+.comment-status:empty { position: absolute; }
+
 .track-detail { max-width: 780px; margin-inline: auto; }
 .track-edition { display: flex; justify-content: end; margin-bottom: 12px; }
 .track-edition .tag { border-radius: 20px; background: var(--high); padding: 4px 8px; text-transform: uppercase; }

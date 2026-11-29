@@ -35,7 +35,8 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         runtimeCaching: [
           {
-            urlPattern: ({ url, sameOrigin }) => sameOrigin && url.pathname.startsWith('/api/'),
+            urlPattern: ({ url, sameOrigin }) => sameOrigin &&
+              /^\/api\/(artists|albums|tracks)(\/[^/]+)?\/?$/.test(url.pathname),
             handler: 'NetworkFirst',
             options: {
               cacheName: 'discora-catalog-v1',

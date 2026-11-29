@@ -22,7 +22,7 @@ export function usePageScroll(ready = true) {
     if (saved !== undefined) {
       window.scrollTo(0, saved)
     } else if (target) {
-      const albumSection = hash === '#cerita-album' || hash === '#galeri-album'
+      const albumSection = ['#cerita-album', '#galeri-album', '#komentar-album'].includes(hash)
       const smooth = albumSection && samePage && navigationType === 'PUSH'
         && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       if (albumSection) target.focus({ preventScroll: true })

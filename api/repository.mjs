@@ -1,7 +1,14 @@
+import { randomUUID } from 'node:crypto'
 import { createClient } from '@supabase/supabase-js'
 import { artists, albums, tracks } from './catalog.mjs'
 
 export function fixtureRepository() {
+  const comments = new Map()
+
+  function formatComment({ owner, ...comment }, viewer) {
+    return { ...comment, can_edit: owner === viewer }
+  }
+
   return {
     artists: () => artists.map(artist => ({
       ...artist,
@@ -24,6 +31,30 @@ export function fixtureRepository() {
     track: id => {
       const track = tracks.find(item => item.id === id)
       return track && { ...track, album: albums.find(album => album.slug === track.album_slug) }
+    },
+    hasAlbum: slug => albums.some(album => album.slug === slug),
+    albumComments: (slug, viewer) => Array.from(comments.values())
+      .reverse()
+      .filter(comment => comment.album_slug === slug)
+      .map(comment => formatComment(comment, viewer)),
+    writeAlbumComment(action, slug, id, body, owner) {
+      if (action === 'create') {
+        const comment = {
+          id: randomUUID(), album_slug: slug, body, owner,
+          created_at: new Date().toISOString(), updated_at: null,
+        }
+        comments.set(comment.id, comment)
+        return formatComment(comment, owner)
+      }
+      const comment = comments.get(id)
+      if (!comment || comment.album_slug !== slug || comment.owner !== owner) return null
+      if (action === 'delete') {
+        comments.delete(id)
+      } else {
+        comment.body = body
+        comment.updated_at = new Date().toISOString()
+      }
+      return formatComment(comment, owner)
     },
   }
 }
@@ -69,6 +100,15 @@ export function supabaseRepository() {
       if (!track) return null
       return { ...track, album: await find('albums', 'slug', track.album_slug) }
     },
+    async hasAlbum(slug) {
+      return Boolean(await unwrap(db.from('albums').select('slug').eq('slug', slug).maybeSingle()))
+    },
+    albumComments: (slug, owner) => unwrap(db.rpc('list_album_comments', {
+      target_album: slug, viewer: owner,
+    })),
+    writeAlbumComment: (action, slug, id, body, owner) => unwrap(db.rpc('write_album_comment', {
+      action, target_album: slug, comment_id: id, comment_body: body, viewer: owner,
+    })),
   }
   return repository
 }

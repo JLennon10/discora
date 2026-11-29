@@ -10,6 +10,7 @@ Discora is a progressive web app for exploring vinyl releases by The Beatles and
 - View tracklists by record side, songwriter credits, recording notes, and linked sources.
 - Explore archival galleries with captions, attribution, and license information.
 - Save albums to a collection stored in the browser.
+- Post public comments on an album and edit or delete your comments from the browser where you posted them.
 - Install the PWA and reopen previously visited catalog pages while their data is cached.
 
 ## Quick start
@@ -24,7 +25,7 @@ npm run build
 npm run preview:local
 ```
 
-Open the [local preview](http://127.0.0.1:4173). This mode starts Vite on port 4173 and Express on port 3000 using the bundled catalog. It requires no Supabase credentials.
+Open the [local preview](http://127.0.0.1:4173). This mode starts Vite on port 4173 and Express on port 3000 using the bundled catalog. It requires no Supabase credentials. Preview comments are cleared when the API restarts.
 
 ## Development with Supabase
 
@@ -51,9 +52,15 @@ Apply the regenerated seed in Supabase. The seed uses upserts so it can be appli
 | `GET /api/artists/:slug` | [The Beatles](https://discora-api.vercel.app/api/artists/the-beatles) |
 | `GET /api/albums` | [Album list](https://discora-api.vercel.app/api/albums) |
 | `GET /api/albums/:slug` | [Revolver with tracklist](https://discora-api.vercel.app/api/albums/revolver) |
+| `GET /api/albums/:slug/comments` | Public comments for the album |
+| `POST /api/albums/:slug/comments` | Create a comment with a JSON `body` field |
+| `PATCH /api/albums/:slug/comments/:id` | Edit a comment with a JSON `body` field |
+| `DELETE /api/albums/:slug/comments/:id` | Delete a comment |
 | `GET /api/tracks/:id` | [For No One](https://discora-api.vercel.app/api/tracks/for-no-one) · [Tomorrow Never Knows](https://discora-api.vercel.app/api/tracks/tomorrow-never-knows) |
 
 List endpoints return JSON arrays. Detail endpoints return JSON objects. Unknown slugs and track IDs return HTTP `404`, and upstream database errors return HTTP `503`.
+
+Comment writes require an `X-Discora-Comment-Token` UUID generated and stored by the browser. Send the same token when listing comments to receive the matching `can_edit` flags. Clearing the site's browser storage removes access to edit or delete comments posted from that browser.
 
 ## Deployment
 
@@ -65,6 +72,8 @@ Discora uses two Vercel projects connected to the same repository.
 | Web | `web` | Vite | Point the `/api/:path*` rewrite in [`web/vercel.json`](web/vercel.json) to your API deployment. |
 
 Enable access to files outside each project’s root directory so both builds can use the workspace lockfile. The web rewrite also supports direct links to React Router pages. The deployed API reads from Supabase, so apply changes to the seed separately when publishing catalog updates.
+
+For a database that already has the catalog, rerun [`schema.sql`](api/supabase/schema.sql) before deploying the comment feature.
 
 ## Repository layout
 
